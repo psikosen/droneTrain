@@ -1,0 +1,667 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>droneTrain Companion Viewer</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        --bg: #101113;
+        --panel: #191d22;
+        --panel-2: #20252b;
+        --line: #3c434c;
+        --text: #f0f2f4;
+        --muted: #a2adb9;
+        --green: #71e6a1;
+        --cyan: #6bc7ff;
+        --amber: #ffc76e;
+        --rose: #ff7c8d;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        min-height: 100vh;
+        overflow: hidden;
+        background: var(--bg);
+        color: var(--text);
+        font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      }
+      main {
+        display: grid;
+        grid-template-columns: minmax(340px, 1.05fr) minmax(390px, 0.95fr);
+        gap: 14px;
+        padding: 14px;
+        height: 100vh;
+        min-height: 0;
+      }
+      section {
+        border: 1px solid var(--line);
+        background: var(--panel);
+        border-radius: 8px;
+        min-height: 0;
+        overflow: hidden;
+      }
+      header {
+        height: 52px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 0 14px;
+        border-bottom: 1px solid var(--line);
+      }
+      h1,
+      h2 {
+        margin: 0;
+        font-size: 16px;
+        font-weight: 650;
+        letter-spacing: 0;
+      }
+      .status {
+        color: var(--muted);
+        font-size: 13px;
+        white-space: nowrap;
+      }
+      .stack {
+        display: grid;
+        grid-template-rows: minmax(0, 1fr) 340px;
+        gap: 14px;
+        min-height: 0;
+      }
+      #scene {
+        position: relative;
+        min-height: 0;
+      }
+      #sceneMount,
+      canvas {
+        display: block;
+        width: 100%;
+        height: 100%;
+      }
+      #sceneMount {
+        height: calc(100% - 52px);
+        min-height: 0;
+      }
+      #fallbackRoom {
+        display: none;
+        height: calc(100% - 52px);
+      }
+      #cameraWrap {
+        min-height: 0;
+      }
+      .camera-grid {
+        height: calc(100% - 52px);
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        grid-auto-rows: minmax(0, 1fr);
+        gap: 8px;
+        padding: 8px;
+      }
+      .camera-tile {
+        position: relative;
+        border: 1px solid var(--line);
+        background: #111417;
+        border-radius: 6px;
+        min-height: 0;
+        overflow: hidden;
+      }
+      .camera-tile canvas {
+        height: 100%;
+      }
+      .camera-label {
+        position: absolute;
+        top: 7px;
+        left: 8px;
+        z-index: 2;
+        font-size: 11px;
+        color: var(--text);
+        text-shadow: 0 1px 2px #000;
+      }
+      .camera-range {
+        position: absolute;
+        right: 8px;
+        bottom: 7px;
+        z-index: 2;
+        font-size: 11px;
+        color: var(--amber);
+        text-shadow: 0 1px 2px #000;
+      }
+      .metrics {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 8px;
+        padding: 10px 12px 8px;
+      }
+      .metric {
+        border: 1px solid var(--line);
+        background: var(--panel-2);
+        border-radius: 6px;
+        padding: 9px;
+        min-height: 56px;
+      }
+      .label {
+        color: var(--muted);
+        font-size: 11px;
+      }
+      .value {
+        margin-top: 4px;
+        font-size: 17px;
+        font-variant-numeric: tabular-nums;
+      }
+      .motor-rack {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 8px;
+        padding: 0 12px 12px;
+      }
+      .motor {
+        border: 1px solid var(--line);
+        border-radius: 6px;
+        padding: 8px;
+        background: #15191f;
+      }
+      .bar {
+        height: 8px;
+        margin-top: 8px;
+        background: #313842;
+        border-radius: 999px;
+        overflow: hidden;
+      }
+      .bar > span {
+        display: block;
+        height: 100%;
+        width: 0%;
+        background: var(--cyan);
+        border-radius: 999px;
+      }
+      .pill {
+        display: inline-flex;
+        align-items: center;
+        min-height: 24px;
+        padding: 0 8px;
+        border: 1px solid var(--line);
+        border-radius: 999px;
+        color: var(--muted);
+        background: #15181c;
+      }
+      @media (max-width: 900px) {
+        main {
+          grid-template-columns: 1fr;
+        }
+        #scene {
+          min-height: 430px;
+        }
+        #sceneMount {
+          min-height: 378px;
+        }
+        body {
+          overflow: auto;
+        }
+        main {
+          height: auto;
+          min-height: 100vh;
+        }
+        .stack {
+          grid-template-rows: 500px 440px;
+        }
+        .metrics {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+        .camera-grid {
+          grid-template-columns: 1fr;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <section id="scene">
+        <header>
+          <h1>3D Practice Room</h1>
+          <div class="status"><span class="pill" id="connection">connecting</span></div>
+        </header>
+        <div id="sceneMount"></div>
+        <canvas id="fallbackRoom"></canvas>
+      </section>
+      <div class="stack">
+        <section id="cameraWrap">
+          <header>
+            <h2>Camera Array</h2>
+            <div class="status" id="mode">dry-run</div>
+          </header>
+          <div class="camera-grid">
+            <div class="camera-tile">
+              <div class="camera-label">front</div>
+              <canvas id="cam-front"></canvas>
+              <div class="camera-range" id="range-front">--</div>
+            </div>
+            <div class="camera-tile">
+              <div class="camera-label">left</div>
+              <canvas id="cam-left"></canvas>
+              <div class="camera-range" id="range-left">--</div>
+            </div>
+            <div class="camera-tile">
+              <div class="camera-label">right</div>
+              <canvas id="cam-right"></canvas>
+              <div class="camera-range" id="range-right">--</div>
+            </div>
+            <div class="camera-tile">
+              <div class="camera-label">rear</div>
+              <canvas id="cam-rear"></canvas>
+              <div class="camera-range" id="range-rear">--</div>
+            </div>
+            <div class="camera-tile">
+              <div class="camera-label">down / optical flow</div>
+              <canvas id="cam-down"></canvas>
+              <div class="camera-range" id="range-down">--</div>
+            </div>
+          </div>
+        </section>
+        <section>
+          <header>
+            <h2>Balance Telemetry</h2>
+            <div class="status" id="clock">0.000s</div>
+          </header>
+          <div class="metrics">
+            <div class="metric">
+              <div class="label">Roll</div>
+              <div class="value" id="roll">--</div>
+            </div>
+            <div class="metric">
+              <div class="label">Pitch</div>
+              <div class="value" id="pitch">--</div>
+            </div>
+            <div class="metric">
+              <div class="label">Yaw</div>
+              <div class="value" id="yaw">--</div>
+            </div>
+            <div class="metric">
+              <div class="label">Balance</div>
+              <div class="value" id="balanceScore">--</div>
+            </div>
+            <div class="metric">
+              <div class="label">Roll Rate</div>
+              <div class="value" id="rollRate">--</div>
+            </div>
+            <div class="metric">
+              <div class="label">Pitch Rate</div>
+              <div class="value" id="pitchRate">--</div>
+            </div>
+            <div class="metric">
+              <div class="label">Alt Error</div>
+              <div class="value" id="altitudeError">--</div>
+            </div>
+            <div class="metric">
+              <div class="label">Min Range</div>
+              <div class="value" id="minRange">--</div>
+            </div>
+          </div>
+          <div class="motor-rack">
+            <div class="motor">
+              <div class="label">Motor FL</div>
+              <div class="value" id="motor-front-left">--</div>
+              <div class="bar"><span id="bar-front-left"></span></div>
+            </div>
+            <div class="motor">
+              <div class="label">Motor FR</div>
+              <div class="value" id="motor-front-right">--</div>
+              <div class="bar"><span id="bar-front-right"></span></div>
+            </div>
+            <div class="motor">
+              <div class="label">Motor RR</div>
+              <div class="value" id="motor-rear-right">--</div>
+              <div class="bar"><span id="bar-rear-right"></span></div>
+            </div>
+            <div class="motor">
+              <div class="label">Motor RL</div>
+              <div class="value" id="motor-rear-left">--</div>
+              <div class="bar"><span id="bar-rear-left"></span></div>
+            </div>
+          </div>
+        </section>
+      </div>
+    </main>
+    <script type="module">
+      const mount = document.getElementById("sceneMount");
+      const fallbackRoom = document.getElementById("fallbackRoom");
+      const fallbackCtx = fallbackRoom.getContext("2d");
+      const cameraCanvases = {
+        front: document.getElementById("cam-front"),
+        left: document.getElementById("cam-left"),
+        right: document.getElementById("cam-right"),
+        rear: document.getElementById("cam-rear"),
+        down: document.getElementById("cam-down"),
+      };
+      const cameraContexts = Object.fromEntries(
+        Object.entries(cameraCanvases).map(([name, canvas]) => [name, canvas.getContext("2d")])
+      );
+      let state = null;
+      let threeScene = null;
+
+      function fitCanvas(canvas, subtractHeader = true) {
+        const rect = canvas.getBoundingClientRect();
+        const scale = window.devicePixelRatio || 1;
+        const width = Math.max(1, Math.floor(rect.width * scale));
+        const height = Math.max(1, Math.floor((rect.height - (subtractHeader ? 52 : 0)) * scale));
+        if (canvas.width !== width || canvas.height !== height) {
+          canvas.width = width;
+          canvas.height = height;
+        }
+      }
+
+      function updateMetrics() {
+        if (!state) return;
+        document.getElementById("connection").textContent = threeScene ? "3D live" : "2D fallback";
+        document.getElementById("mode").textContent = state.mode;
+        document.getElementById("clock").textContent = `${state.time_s.toFixed(3)}s`;
+        document.getElementById("roll").textContent = `${state.imu.roll_deg.toFixed(1)} deg`;
+        document.getElementById("pitch").textContent = `${state.imu.pitch_deg.toFixed(1)} deg`;
+        document.getElementById("yaw").textContent = `${state.imu.yaw_deg.toFixed(1)} deg`;
+        document.getElementById("balanceScore").textContent = `${Math.round(state.stabilizer.self_balance_score * 100)}%`;
+        document.getElementById("rollRate").textContent = `${state.imu.roll_rate_dps.toFixed(1)} d/s`;
+        document.getElementById("pitchRate").textContent = `${state.imu.pitch_rate_dps.toFixed(1)} d/s`;
+        document.getElementById("altitudeError").textContent = `${state.stabilizer.altitude_error_m.toFixed(2)} m`;
+        const minRange = Math.min(state.obstacles_m.front, state.obstacles_m.left, state.obstacles_m.right, state.obstacles_m.rear);
+        document.getElementById("minRange").textContent = `${minRange.toFixed(2)} m`;
+        for (const [name, observation] of Object.entries(state.cameras)) {
+          const range = document.getElementById(`range-${name}`);
+          if (range) {
+            const flow = name === "down" ? ` / flow ${Math.round(observation.optical_flow_quality * 100)}%` : "";
+            range.textContent = `${observation.range_m.toFixed(2)}m${flow}`;
+          }
+        }
+        for (const [key, value] of Object.entries(state.motors)) {
+          const id = key.replaceAll("_", "-");
+          const valueEl = document.getElementById(`motor-${id}`);
+          const barEl = document.getElementById(`bar-${id}`);
+          if (valueEl) valueEl.textContent = `${Math.round(value * 100)}%`;
+          if (barEl) barEl.style.width = `${Math.round(value * 100)}%`;
+        }
+      }
+
+      function drawCameraFeed(name, canvas, observation) {
+        fitCanvas(canvas, false);
+        const ctx = cameraContexts[name];
+        const w = canvas.width;
+        const h = canvas.height;
+        const overlayFont = `${Math.max(10, Math.min(14, Math.floor(Math.min(w, h) / 5)))}px ui-sans-serif`;
+        ctx.clearRect(0, 0, w, h);
+        const grad = ctx.createLinearGradient(0, 0, 0, h);
+        grad.addColorStop(0, "#24384a");
+        grad.addColorStop(0.55, "#181d20");
+        grad.addColorStop(1, "#111214");
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, w, h);
+
+        ctx.strokeStyle = "#3d454d";
+        for (let i = 0; i < 7; i++) {
+          const y = h * (0.18 + i * 0.12);
+          ctx.beginPath();
+          ctx.moveTo(0, y);
+          ctx.lineTo(w, y + i * 5);
+          ctx.stroke();
+        }
+
+        ctx.strokeStyle = "rgba(255,255,255,0.24)";
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(w / 2 - 12, h / 2);
+        ctx.lineTo(w / 2 + 12, h / 2);
+        ctx.moveTo(w / 2, h / 2 - 12);
+        ctx.lineTo(w / 2, h / 2 + 12);
+        ctx.stroke();
+
+        if (!observation) return;
+        if (name === "down") {
+          ctx.strokeStyle = observation.floor_lock ? "#71e6a1" : "#ff7c8d";
+          ctx.lineWidth = 2;
+          for (let i = -2; i <= 2; i++) {
+            const x = w / 2 + i * (w / 6);
+            const y = h / 2 + i * (h / 7);
+            ctx.beginPath();
+            ctx.moveTo(x, 0);
+            ctx.lineTo(x - w * 0.18, h);
+            ctx.moveTo(0, y);
+            ctx.lineTo(w, y + h * 0.12);
+            ctx.stroke();
+          }
+          const fx = (observation.center_x * 0.5 + 0.5) * w;
+          const fy = (observation.center_y * 0.5 + 0.5) * h;
+          ctx.fillStyle = "#71e6a1";
+          ctx.beginPath();
+          ctx.arc(fx, fy, 4, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.font = overlayFont;
+          ctx.fillText(`flow ${Math.round(observation.optical_flow_quality * 100)}%`, 10, h - 12);
+          return;
+        }
+
+        if (observation.target_visible) {
+          const cx = (observation.center_x * 0.5 + 0.5) * w;
+          const cy = (observation.center_y * 0.5 + 0.5) * h;
+          const box = Math.max(24, Math.sqrt(observation.area_fraction) * Math.min(w, h) * 1.9);
+          ctx.strokeStyle = "#71e6a1";
+          ctx.lineWidth = 2;
+          ctx.strokeRect(cx - box / 2, cy - box / 2, box, box);
+          ctx.fillStyle = "#71e6a1";
+          ctx.font = overlayFont;
+          ctx.fillText("owner target", Math.max(8, cx - box / 2), Math.max(22, cy - box / 2 - 8));
+        } else {
+          const danger = observation.range_m < 0.75;
+          ctx.strokeStyle = danger ? "#ff7c8d" : "#ffc76e";
+          ctx.lineWidth = 3;
+          const y = h * Math.max(0.25, Math.min(0.85, 1.0 - observation.range_m / 3.0));
+          ctx.beginPath();
+          ctx.moveTo(w * 0.12, y);
+          ctx.lineTo(w * 0.88, y);
+          ctx.stroke();
+          ctx.fillStyle = danger ? "#ff7c8d" : "#ffc76e";
+          ctx.font = overlayFont;
+          ctx.fillText(danger ? "hold / wall close" : "clear", 10, h - 12);
+        }
+      }
+
+      function drawCameras() {
+        for (const [name, canvas] of Object.entries(cameraCanvases)) {
+          drawCameraFeed(name, canvas, state?.cameras?.[name]);
+        }
+      }
+
+      function worldToRoom(x, y, width, height) {
+        const scale = Math.min(width, height) / 5.4;
+        return [width / 2 + x * scale, height / 2 - y * scale];
+      }
+
+      function drawFallbackRoom() {
+        fallbackRoom.style.display = "block";
+        mount.style.display = "none";
+        fitCanvas(fallbackRoom, false);
+        const w = fallbackRoom.width;
+        const h = fallbackRoom.height;
+        fallbackCtx.clearRect(0, 0, w, h);
+        fallbackCtx.fillStyle = "#151719";
+        fallbackCtx.fillRect(0, 0, w, h);
+        fallbackCtx.strokeStyle = "#3c434c";
+        fallbackCtx.strokeRect(w * 0.08, h * 0.08, w * 0.84, h * 0.84);
+        if (!state) return;
+        const [tx, ty] = worldToRoom(state.target.x, state.target.y, w, h);
+        const [dx, dy] = worldToRoom(state.drone.x, state.drone.y, w, h);
+        fallbackCtx.strokeStyle = "#6bc7ff";
+        fallbackCtx.beginPath();
+        fallbackCtx.moveTo(dx, dy);
+        fallbackCtx.lineTo(tx, ty);
+        fallbackCtx.stroke();
+        fallbackCtx.fillStyle = "#71e6a1";
+        fallbackCtx.beginPath();
+        fallbackCtx.arc(tx, ty, 12, 0, Math.PI * 2);
+        fallbackCtx.fill();
+        fallbackCtx.fillStyle = "#ffc76e";
+        fallbackCtx.beginPath();
+        fallbackCtx.arc(dx, dy, 14, 0, Math.PI * 2);
+        fallbackCtx.fill();
+      }
+
+      async function createThreeScene() {
+        const urls = [
+          "https://unpkg.com/three@0.164.1/build/three.module.js",
+          "https://cdn.jsdelivr.net/npm/three@0.164.1/build/three.module.js",
+        ];
+        let THREE = null;
+        for (const url of urls) {
+          try {
+            THREE = await import(url);
+            break;
+          } catch {
+            THREE = null;
+          }
+        }
+        if (!THREE) return null;
+
+        const scene = new THREE.Scene();
+        scene.background = new THREE.Color(0x101113);
+        const camera = new THREE.PerspectiveCamera(52, 1, 0.1, 100);
+        camera.position.set(3.1, 2.6, 3.6);
+        camera.lookAt(0, 0, 0.8);
+
+        const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false });
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+        mount.appendChild(renderer.domElement);
+
+        scene.add(new THREE.HemisphereLight(0xddeeff, 0x303030, 1.35));
+        const key = new THREE.DirectionalLight(0xffffff, 1.8);
+        key.position.set(2.5, 4, 2.5);
+        scene.add(key);
+
+        const floor = new THREE.Mesh(
+          new THREE.PlaneGeometry(5, 5, 10, 10),
+          new THREE.MeshStandardMaterial({ color: 0x24282d, roughness: 0.8 })
+        );
+        floor.rotation.x = -Math.PI / 2;
+        scene.add(floor);
+
+        const grid = new THREE.GridHelper(5, 10, 0x6bc7ff, 0x3c434c);
+        grid.position.y = 0.004;
+        scene.add(grid);
+
+        const wallMaterial = new THREE.MeshStandardMaterial({
+          color: 0x2a3138,
+          transparent: true,
+          opacity: 0.34,
+          roughness: 0.75,
+        });
+        const walls = [
+          { pos: [0, 1.25, -2.5], scale: [5, 2.5, 0.04] },
+          { pos: [0, 1.25, 2.5], scale: [5, 2.5, 0.04] },
+          { pos: [-2.5, 1.25, 0], scale: [0.04, 2.5, 5] },
+          { pos: [2.5, 1.25, 0], scale: [0.04, 2.5, 5] },
+        ];
+        for (const wall of walls) {
+          const mesh = new THREE.Mesh(new THREE.BoxGeometry(...wall.scale), wallMaterial);
+          mesh.position.set(...wall.pos);
+          scene.add(mesh);
+        }
+
+        const target = new THREE.Mesh(
+          new THREE.CapsuleGeometry(0.12, 0.55, 6, 12),
+          new THREE.MeshStandardMaterial({ color: 0x71e6a1, roughness: 0.35 })
+        );
+        target.position.y = 0.58;
+        scene.add(target);
+
+        const drone = new THREE.Group();
+        const body = new THREE.Mesh(
+          new THREE.SphereGeometry(0.18, 32, 18),
+          new THREE.MeshStandardMaterial({ color: 0xffc76e, metalness: 0.05, roughness: 0.42 })
+        );
+        body.scale.set(1.18, 0.72, 1.18);
+        drone.add(body);
+        const face = new THREE.Mesh(
+          new THREE.PlaneGeometry(0.18, 0.11),
+          new THREE.MeshBasicMaterial({ color: 0x6bc7ff })
+        );
+        face.position.set(0, 0.01, 0.17);
+        drone.add(face);
+
+        const armMaterial = new THREE.MeshStandardMaterial({ color: 0xe8eaed, roughness: 0.5 });
+        const rotorMaterial = new THREE.MeshStandardMaterial({ color: 0x2e343b, roughness: 0.55 });
+        for (const [x, z] of [[0.28, 0.28], [-0.28, 0.28], [0.28, -0.28], [-0.28, -0.28]]) {
+          const arm = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.025, 0.025), armMaterial);
+          arm.position.set(x / 2, 0, z / 2);
+          arm.rotation.y = Math.atan2(z, x);
+          drone.add(arm);
+          const rotor = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.075, 0.035, 24), rotorMaterial);
+          rotor.position.set(x, 0, z);
+          rotor.rotation.x = Math.PI / 2;
+          drone.add(rotor);
+        }
+        scene.add(drone);
+
+        const lineMaterial = new THREE.LineBasicMaterial({ color: 0x6bc7ff });
+        const lineGeometry = new THREE.BufferGeometry().setFromPoints([
+          new THREE.Vector3(),
+          new THREE.Vector3(),
+        ]);
+        const tether = new THREE.Line(lineGeometry, lineMaterial);
+        scene.add(tether);
+
+        function resize() {
+          const rect = mount.getBoundingClientRect();
+          const width = Math.max(1, rect.width);
+          const height = Math.max(1, rect.height);
+          renderer.setSize(width, height, false);
+          camera.aspect = width / height;
+          camera.updateProjectionMatrix();
+        }
+
+        function update(current) {
+          if (!current) return;
+          drone.position.set(current.drone.x, current.drone.z, current.drone.y);
+          drone.rotation.set(current.drone.pitch, current.drone.yaw, -current.drone.roll);
+          target.position.set(current.target.x, 0.58, current.target.y);
+          const points = [
+            new THREE.Vector3(current.drone.x, current.drone.z, current.drone.y),
+            new THREE.Vector3(current.target.x, 1.2, current.target.y),
+          ];
+          tether.geometry.setFromPoints(points);
+        }
+
+        function render() {
+          resize();
+          update(state);
+          renderer.render(scene, camera);
+          requestAnimationFrame(render);
+        }
+        render();
+        return { THREE, renderer, scene, camera, drone, target };
+      }
+
+      threeScene = await createThreeScene();
+      if (!threeScene) {
+        document.getElementById("connection").textContent = "2D fallback";
+      }
+
+      function renderOverlay() {
+        drawCameras();
+        if (!threeScene) drawFallbackRoom();
+        requestAnimationFrame(renderOverlay);
+      }
+
+      const events = new EventSource("/events");
+      events.onmessage = (event) => {
+        state = JSON.parse(event.data);
+        updateMetrics();
+      };
+      events.onerror = () => {
+        document.getElementById("connection").textContent = "reconnecting";
+      };
+      window.addEventListener("resize", () => {
+        drawCameras();
+        if (!threeScene) drawFallbackRoom();
+      });
+      renderOverlay();
+    </script>
+  </body>
+</html>

@@ -1,0 +1,46 @@
+livekit:
+  enabled: false
+  url: "ws://127.0.0.1:7880"
+  api_key_env: "LIVEKIT_API_KEY"
+  api_secret_env: "LIVEKIT_API_SECRET"
+  room: "droneTrain"
+  participant_identity: "pi-companion"
+  telemetry_topic: "drone.telemetry"
+
+video_tracks:
+  - name: "front"
+    role: "owner-follow and forward obstacle awareness"
+    source: "pi-camera-0"
+    resolution: "640x480"
+    fps: 15
+  - name: "left"
+    role: "side clearance and wall avoidance"
+    source: "usb-camera-left"
+    resolution: "320x240"
+    fps: 10
+  - name: "right"
+    role: "side clearance and wall avoidance"
+    source: "usb-camera-right"
+    resolution: "320x240"
+    fps: 10
+  - name: "rear"
+    role: "backward clearance while repositioning"
+    source: "usb-camera-rear"
+    resolution: "320x240"
+    fps: 10
+  - name: "down"
+    role: "height drift, landing zone, and floor motion cues"
+    source: "downward-camera"
+    resolution: "320x240"
+    fps: 10
+
+telemetry_fields:
+  - "time_s"
+  - "mode"
+  - "drone"
+  - "target"
+  - "cameras"
+  - "obstacles_m"
+  - "imu"
+  - "motors"
+  - "stabilizer"

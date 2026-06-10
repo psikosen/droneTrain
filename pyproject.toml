@@ -1,0 +1,47 @@
+[build-system]
+requires = ["setuptools>=69", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "drone-train"
+version = "0.1.0"
+description = "Simulation-first hover/follow training and Raspberry Pi companion-control scaffold."
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+  "numpy>=1.24",
+  "pyyaml>=6.0"
+]
+
+[project.optional-dependencies]
+train = [
+  "gymnasium>=0.29",
+  "stable-baselines3>=2.3",
+  "torch>=2.2",
+  "tensorboard>=2.15",
+  "tqdm>=4.66",
+  "rich>=13.7"
+]
+vision = [
+  "opencv-python>=4.9"
+]
+pi = [
+  "pymavlink>=2.4",
+  "opencv-python>=4.9"
+]
+streaming = [
+  "livekit-api>=1.0"
+]
+dev = [
+  "pytest>=8.0"
+]
+
+[project.scripts]
+drone-train = "drone_train.cli:main"
+drone-research = "drone_train.research.agents:main"
+drone-sim-viewer = "drone_train.viewer.sim_server:main"
+drone-stream-manifest = "drone_train.streaming.manifest:main"
+drone-livekit-token = "drone_train.streaming.tokens:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]

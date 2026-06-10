@@ -1,0 +1,56 @@
+project:
+  name: "AI Balloon Companion"
+  goal: "Indoor soft floating companion that follows its owner, avoids obstacles, speaks, and shows emotion."
+
+research_agents:
+  - name: "model_scout"
+    cadence_days: 14
+    mission: "Track small LLM, VLM, detector, and tracker candidates for edge deployment."
+    outputs:
+      - "research/model_scan.md"
+      - "docs/model_research_2026.md"
+  - name: "sim_scout"
+    cadence_days: 30
+    mission: "Track simulator and sim-to-real options for hover/follow training."
+    outputs:
+      - "docs/simulation_viewer.md"
+  - name: "hardware_safety_scout"
+    cadence_days: 30
+    mission: "Track flight-controller, range-sensor, battery, EDF, and failsafe requirements."
+    outputs:
+      - "docs/hardware.md"
+      - "docs/safety.md"
+
+model_watchlist:
+  edge_multimodal_current:
+    - "google/gemma-4-E2B-it-qat-mobile-transformers"
+    - "google/gemma-4-E4B-it-qat-mobile-transformers"
+    - "google/gemma-4-E2B-it-qat-mobile-ct"
+    - "google/gemma-4-E4B-it-qat-mobile-ct"
+    - "google/gemma-4-E4B-it-qat-q4_0-gguf"
+  workstation_teacher_current:
+    - "google/gemma-4-12B-it-qat-w4a16-ct"
+    - "google/gemma-4-26B-A4B-it-qat-q4_0-unquantized"
+    - "google/gemma-4-26B-A4B-it-qat-q4_0-unquantized-assistant"
+    - "google/gemma-4-31B-it-qat-w4a16-ct"
+  edge_alternatives:
+    - "LiquidAI/LFM2.5-350M"
+    - "LiquidAI/LFM2.5-VL-450M"
+    - "HuggingFaceTB/SmolVLM2-500M-Video-Instruct"
+    - "google/functiongemma-270m-it"
+  legacy_fallback:
+    - "google/gemma-3-270m-it"
+    - "google/gemma-3-1b-it"
+    - "google/gemma-3n-E2B-it-litert-preview"
+  perception:
+    - "yolo-world"
+    - "yoloe"
+    - "yolo26n"
+    - "Ultralytics/YOLO11"
+    - "PekingU/rtdetr_r50vd"
+
+runtime_targets:
+  control_loop_hz: 20
+  detector_loop_hz: 10
+  vlm_summary_hz: 0.2
+  personality_loop_hz: 0.5

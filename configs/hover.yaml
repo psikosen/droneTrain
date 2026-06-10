@@ -1,0 +1,48 @@
+sim:
+  dt: 0.02
+  episode_seconds: 8.0
+  world_half_extent_m: 2.5
+  target_height_m: 1.2
+  target_motion_radius_m: 0.6
+  target_motion_period_s: 12.0
+  randomize_start: true
+
+drone:
+  mass_kg: 0.85
+  arm_length_m: 0.18
+  max_motor_thrust_n: 4.5
+  yaw_torque_coeff: 0.018
+  angular_damping: 0.08
+  linear_damping: 0.05
+  max_tilt_rad: 0.75
+
+safety:
+  max_xy_speed_mps: 0.35
+  max_z_speed_mps: 0.25
+  max_yaw_rate_rps: 0.5
+  geofence_half_extent_m: 2.0
+  min_altitude_m: 0.4
+  max_altitude_m: 1.8
+  min_obstacle_m: 0.6
+  heartbeat_timeout_s: 0.5
+
+follow:
+  desired_area_fraction: 0.10
+  forward_gain: 0.8
+  lateral_gain: 0.4
+  vertical_gain: 0.3
+  yaw_gain: 0.7
+  confidence_min: 0.5
+
+camera:
+  url: "http://192.168.4.1:81/stream"
+  tracker: "color"
+  color_hsv_lower: [35, 40, 40]
+  color_hsv_upper: [90, 255, 255]
+  aruco_dictionary: "DICT_4X4_50"
+
+mavlink:
+  enabled: false
+  connection: "udp:127.0.0.1:14550"
+  source_system: 250
+  source_component: 191
